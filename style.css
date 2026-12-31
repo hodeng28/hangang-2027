@@ -60,3 +60,11 @@ h1 small { display: block; font-size: .68em; font-weight: 500; }
 .unsupported .fallback { display: block; position: fixed; inset: 40% 24px auto; text-align: center; }
 .unsupported footer, .unsupported h1, .unsupported #sound { display: none; }
 @media (max-width: 480px) { .time strong { font-size: 26px; } }
+
+/* 모두의 소원 - 뉴스 티커 스타일 */
+#wish-ticker { position: fixed; z-index: 1; top: max(80px, env(safe-area-inset-top) + 60px); right: max(24px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 20px; background: rgb(7 8 23 / .75); border: 1px solid rgb(255 243 223 / .2); backdrop-filter: blur(8px); }
+.ticker-label { flex: none; font: 400 14px/1 var(--display); color: var(--gold); }
+#ticker-text { font-size: 14px; font-weight: 700; min-width: 120px; max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ticker-text.changing { animation: tickerSlide .4s ease-out; }
+@keyframes tickerSlide { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (max-width: 760px) { #wish-ticker { top: auto; bottom: calc(var(--dock, 0px) + max(160px, 24vh)); right: 12px; } }

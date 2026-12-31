@@ -33,27 +33,43 @@ const saveWish = async (content) => {
   try { await supaClient.from('wishes').insert({ content }); } catch (e) { console.log('소원 저장 실패:', e); }
 };
 
-// 다른 사람 소원 불러오기 (최신 5개만, 계속 순환)
-let otherWishes = [], wishIndex = 0, lastWishId = 0;
+// 다른 사람 소원 불러오기 (최신 5개, 뉴스티커처럼 순환)
+let otherWishes = [], tickerIndex = 0, lastWishId = 0;
+const wishTicker = document.getElementById('wish-ticker');
+const tickerText = document.getElementById('ticker-text');
+
+// 티커 텍스트 변경 (애니메이션)
+const showNextWish = () => {
+  if (!otherWishes.length) return;
+  tickerText.classList.remove('changing');
+  void tickerText.offsetWidth; // reflow 트리거
+  tickerText.textContent = otherWishes[tickerIndex % otherWishes.length];
+  tickerText.classList.add('changing');
+  tickerIndex++;
+};
+
+// 3초마다 다음 소원으로 변경
+setInterval(showNextWish, 3000);
+
 const loadOtherWishes = async () => {
   initSupabase();
   if (!supaClient) return;
   try {
-    // 최신 5개만 가져오기
     const { data } = await supaClient.from('wishes').select('id, content').order('id', { ascending: false }).limit(5);
     if (data?.length) {
-      // 새 소원이 있으면 리스트 갱신
       if (data[0].id !== lastWishId) {
         lastWishId = data[0].id;
         otherWishes = data.map(w => w.content);
-        wishIndex = 0; // 새 소원부터 다시 시작
+        if (wishTicker.hidden) { wishTicker.hidden = false; showNextWish(); }
       }
     }
     console.log('다른 소원:', otherWishes.length + '개');
   } catch (e) { console.log('소원 불러오기 실패:', e); }
 };
-// 10초마다 새 소원 확인
-setInterval(loadOtherWishes, 10000);
+// 5초마다 새 소원 확인
+setInterval(loadOtherWishes, 5000);
+// 시작할 때도 한 번 불러오기
+setTimeout(loadOtherWishes, 2000);
 const small = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 

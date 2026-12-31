@@ -87,11 +87,12 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .7, .6, .55);
 composer.addPass(bloom); composer.addPass(new OutputPass());
 
 const sound = new Sound();
-const flash = new THREE.Color(); let shake = 0;
+const flash = new THREE.Color(); let shake = 0, userTapped = false;
+const vibrate = (ms) => userTapped && navigator.vibrate?.(ms);
 const fw = new Fireworks(small ? 110000 : 260000, {
   onLaunch: (s) => sound.launch(s),
   onBurst: (s) => {
-    if (s.type === 'glyph') { sound.slam(.8); navigator.vibrate?.(25); } else sound.burst(s);
+    if (s.type === 'glyph') { sound.slam(.8); vibrate(25); } else sound.burst(s);
     flash.lerp(s.color, .6).multiplyScalar(1).addScalar(.12);
     shared.uFlashPos.value.set(s.x, s.y, s.z); flashPower = Math.min(flashPower + s.size / 26, calm ? .7 : 2 * room * room);
     if (!calm) shake = Math.min(shake + s.size / 90, .7);
@@ -120,7 +121,7 @@ const inFinale = () => finaleAt >= 0;
 const spot = () => (Math.random() - .5) * Math.min(viewWidth * .8, 135);
 
 function press(e) {
-  sound.unlock(); $('wish').blur();
+  sound.unlock(); userTapped = true; $('wish').blur();
   const touch = e?.clientX != null;
   const x = touch ? (e.clientX / innerWidth - .5) * viewWidth * .9 : spot();
   const y = touch ? THREE.MathUtils.clamp(92 - (e.clientY / innerHeight) * 90, 36, 84) : 60;
@@ -283,7 +284,7 @@ function finale() {
   finaleAt = fw.now; charge = 1; nextShell = .1; charging = false;
   nextOtherWishAt = -1; // 다른 소원 표시 중단
   document.body.classList.remove('charging'); document.body.classList.add('finale');
-  $('wish').blur(); writeWish(2.1, null, false); sound.bell(); navigator.vibrate?.(200);
+  $('wish').blur(); writeWish(2.1, null, false); sound.bell(); vibrate(200);
   const name = document.body.dataset.show = nextShow(); shows[name]();
 }
 

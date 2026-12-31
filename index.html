@@ -9,9 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 <script type="module" src="src/main.js?v=6"></script>
+<script type="module" src="src/chat.js?v=7"></script>
 </head>
 <body>
 <canvas id="view" aria-label="불꽃이 터지는 한강 야경"></canvas>
@@ -34,6 +35,19 @@
   </div>
   <p class="hint">화면을 톡 눌러도 터져요</p>
 </footer>
+
+<div id="chat-dock" hidden>
+<button id="chat-toggle" type="button" aria-expanded="true" aria-controls="chat">채팅 숨기기</button>
+<section id="chat" aria-label="실시간 채팅">
+  <ul id="chat-log" aria-live="polite"></ul>
+  <form id="chat-form">
+    <input id="chat-name" type="text" maxlength="10" aria-label="별명" autocomplete="off">
+    <input id="chat-text" type="text" maxlength="80" aria-label="메시지" placeholder="새해 인사를 나눠요" autocomplete="off" enterkeyhint="send">
+    <button id="chat-send" type="submit" disabled>보내기</button>
+  </form>
+  <p id="chat-status" role="status"></p>
+</section>
+</div>
 
 <p class="fallback">이 브라우저에서는 3D 화면을 표시할 수 없습니다. 최신 Chrome이나 Safari로 열어주세요.</p>
 </body>

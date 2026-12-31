@@ -10,6 +10,11 @@
 - 2027년 1월 1일 0시(한국 시간)에는 자동으로 터집니다.
 - 풍경은 한강의 명소를 한 화면에 모은 것으로, 실제 위치와는 다릅니다.
 
+## 실시간 채팅
+
+`src/chat-config.js`에 Supabase의 Project URL과 Publishable key를 넣으면 켜집니다. 비워두면 나타나지 않습니다.
+Supabase Realtime Broadcast로 메시지를 중계만 하고 저장하지 않습니다. 라이브러리(MIT)는 `vendor/supabase/`에 포함했습니다.
+
 ## 로컬 실행
 
 ```bash

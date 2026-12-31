@@ -8,9 +8,9 @@ header { position: fixed; inset: 0 0 auto; display: flex; justify-content: space
   padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)); }
 .time span { display: block; opacity: .8; }
 .time strong { display: block; font: 400 30px/1.1 var(--display); font-variant-numeric: tabular-nums; }
-#sound { pointer-events: auto; min-height: 44px; padding: 0 16px; border: 1px solid rgb(255 243 223 / .35); border-radius: 22px; background: rgb(7 8 23 / .45); color: inherit; font: inherit; cursor: pointer; }
-#sound:hover { background: rgb(255 243 223 / .16); }
-#sound:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+#sound, #chat-toggle { pointer-events: auto; min-height: 44px; padding: 0 16px; border: 1px solid rgb(255 243 223 / .35); border-radius: 22px; background: rgb(7 8 23 / .45); color: inherit; font: inherit; cursor: pointer; }
+#sound:hover, #chat-toggle:hover { background: rgb(255 243 223 / .16); }
+#sound:focus-visible, #chat-toggle:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
 body::after { content: ''; position: fixed; inset: auto 0 0; height: 230px; background: linear-gradient(transparent, rgb(7 8 23 / .8)); pointer-events: none; }
 footer { z-index: 1; position: fixed; inset: auto 0 0; width: min(640px, 100%); margin: auto; padding: 0 24px max(28px, env(safe-area-inset-bottom)); pointer-events: none; }
@@ -33,6 +33,28 @@ h1 { position: fixed; z-index: 1; inset: auto 0 max(44px, 7vh); padding: 0 20px;
 h1 small { display: block; font-size: .68em; font-weight: 500; }
 .finale h1 { opacity: 1; transition: opacity 1s 3.4s; }
 #count { position: fixed; inset: 0; display: grid; place-items: center; font: 400 min(46vw, 46vh)/1 var(--display); color: var(--gold); pointer-events: none; }
+
+[hidden] { display: none !important; }
+#chat-dock { position: fixed; z-index: 2; left: max(24px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom)); width: 300px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
+#chat-dock > * { pointer-events: auto; }
+#chat { width: 100%; height: min(320px, 46vh); display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid rgb(255 243 223 / .2); border-radius: 14px; background: rgb(7 8 23 / .6); }
+#chat-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; padding: 0; font-size: 14px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+#chat-log li { padding: 2px 0; } #chat-log b { color: var(--gold); } #chat-log .mine b { color: #8fe3ff; }
+#chat-form { display: grid; grid-template-columns: 98px 1fr; gap: 6px; }
+#chat-form input { min-width: 0; height: 40px; padding: 0 10px; border: 1px solid rgb(255 243 223 / .35); border-radius: 10px; background: rgb(7 8 23 / .7); color: inherit; font: 500 16px/1 "Gothic A1", "Apple SD Gothic Neo", sans-serif; user-select: text; -webkit-user-select: text; }
+#chat-form input::placeholder { color: rgb(255 243 223 / .62); }
+#chat-send { grid-column: 1 / -1; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--gold); color: #2a1204; font: inherit; font-weight: 700; cursor: pointer; }
+#chat-send:disabled { opacity: .5; cursor: default; }
+#chat-form :focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+#chat-status { min-height: 18px; font-size: 12px; line-height: 18px; opacity: .8; }
+/* 좁은 화면: 채팅이 맨 아래를 쓰고 소원 입력칸과 새해 문구는 그 위로 올라간다. --dock은 채팅 높이, --keys는 화면 자판 높이 */
+@media (max-width: 1099px) {
+  #chat-dock { left: 12px; right: 12px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--keys, 0px)); width: auto; max-width: 480px; margin: auto; }
+  #chat { height: min(210px, 34vh); padding: 10px; gap: 6px; }
+  #chat-form { grid-template-columns: 98px 1fr auto; } #chat-send { grid-column: auto; }
+  .has-chat footer { padding-bottom: calc(var(--dock, 0px) + max(22px, env(safe-area-inset-bottom))); }
+  .has-chat h1 { bottom: calc(var(--dock, 0px) + 30px); }
+}
 
 .fallback { display: none; }
 .unsupported .fallback { display: block; position: fixed; inset: 40% 24px auto; text-align: center; }

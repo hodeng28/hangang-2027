@@ -228,7 +228,7 @@ function finale() {
 }
 
 /* ---------- 새해 카운트다운 ---------- */
-let lastLeft = null;
+let lastLeft = null, midnight = false;
 function tickClock() {
   const left = Math.ceil((NEW_YEAR - Date.now()) / 1000), el = $('clock');
   if (left === lastLeft) return;
@@ -239,7 +239,7 @@ function tickClock() {
     $('clock-label').textContent = '2027년까지';
   } else {
     el.textContent = '2027'; $('clock-label').textContent = '새해가 밝았습니다';
-    if (lastLeft > 0) finale(); // 보고 있는 동안 자정이 되면 자동으로 터진다
+    if (lastLeft > 0) midnight = true; // 보고 있는 동안 자정이 되면 자동으로 터진다
   }
   $('count').textContent = left > 0 && left <= 10 ? left : '';
   lastLeft = left;
@@ -254,6 +254,8 @@ function frame() {
   const raw = clock.getDelta(), dt = Math.min(raw, .05), t = (shared.uTime.value += dt);
   water.material.uniforms.uTime.value = t;
   tickClock();
+  // 다른 쇼가 진행 중이면 끝나자마자 이어서 터뜨린다
+  if (midnight && !inFinale()) { midnight = false; finale(); }
 
   if (inFinale()) {
     charge = Math.max(1 - (t - finaleAt) / FINALE_SEC, 0);

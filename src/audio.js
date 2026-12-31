@@ -1,6 +1,6 @@
 // 소리도 파일 없이 전부 브라우저에서 합성한다
 export class Sound {
-  constructor() { this.on = false; }
+  constructor() { this.on = true; } // 소리 기본 켜짐
   unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -27,12 +27,32 @@ export class Sound {
     g.gain.setValueAtTime(gain, at); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
     o.connect(g).connect(this.out); o.start(at); o.stop(at + dur);
   }
-  launch(s) { if (this.ready) this.tone(this.ctx.currentTime, s.rise, 500 + Math.random() * 300, 1500 + Math.random() * 500, .018); }
+  launch(s) {
+    if (!this.ready) return;
+    const t = this.ctx.currentTime;
+    // 휘이잉~ 올라가는 소리
+    this.tone(t, s.rise, 400 + Math.random() * 200, 1800 + Math.random() * 600, .025);
+    this.hiss(t, s.rise * .8, 3000, 'highpass', .015, s.x);
+  }
   burst(s) {
     if (!this.ready) return;
-    const t = this.ctx.currentTime + .12, p = Math.min(s.size / 26, 1.5);
-    this.tone(t, .7, 95, 32, .55 * p); this.hiss(t, .9, 420, 'lowpass', .7 * p, s.x); this.hiss(t, .12, 1800, 'bandpass', .3 * p, s.x);
-    if (s.type === 'crackle' || s.type === 'willow') for (let i = 0; i < 16; i++) this.hiss(t + .6 + Math.random() * 1.5, .035, 4200, 'highpass', .1, s.x);
+    const t = this.ctx.currentTime + .08, p = Math.min(s.size / 24, 1.8);
+    // 쿵! 저음 폭발
+    this.tone(t, .9, 85, 25, .7 * p);
+    this.tone(t, .4, 140, 50, .35 * p);
+    // 파지직 불꽃 소리
+    this.hiss(t, 1.1, 350, 'lowpass', .85 * p, s.x);
+    this.hiss(t, .15, 2200, 'bandpass', .4 * p, s.x);
+    this.hiss(t + .05, .2, 4000, 'highpass', .2 * p, s.x);
+    // 에코 효과
+    this.hiss(t + .3, .6, 300, 'lowpass', .25 * p, s.x);
+    // 불꽃 타입별 추가 효과
+    if (s.type === 'crackle' || s.type === 'willow') {
+      for (let i = 0; i < 20; i++) this.hiss(t + .5 + Math.random() * 1.8, .04, 4500, 'highpass', .12, s.x);
+    }
+    if (s.type === 'flower' || s.type === 'peony') {
+      this.tone(t + .1, .5, 220, 80, .15 * p);
+    }
   }
   charge(v, active) {
     if (!this.ctx) return; const t = this.ctx.currentTime;

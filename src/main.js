@@ -7,10 +7,39 @@ import { buildScene, shared, ledSpan, BRIDGE } from './scene.js';
 import { Fireworks, PALETTE } from './fireworks.js?v=6';
 import { textShape, heartShape, sheepShape, starShape, glyph, chartShape, arrowShape } from './shapes.js?v=6';
 import { Sound } from './audio.js?v=6';
+import { CHAT } from './chat-config.js?v=7';
+import { censor } from './filter.js';
 
 const $ = (id) => document.getElementById(id);
 const NEW_YEAR = Date.parse('2027-01-01T00:00:00+09:00');
 const FILL_SEC = 2.2, FINALE_SEC = 24;
+
+/* ---------- Supabase: 소원 저장 및 다른 사람 소원 표시 ---------- */
+let supaClient = null;
+const initSupabase = () => {
+  if (!CHAT.url || !CHAT.key || supaClient) return;
+  if (!window.supabase) return;
+  supaClient = window.supabase.createClient(CHAT.url, CHAT.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+};
+// 채팅에서 이미 로드하므로 약간 기다렸다가 초기화
+setTimeout(() => initSupabase(), 2000);
+
+// 소원 저장 (10분 보관)
+const saveWish = async (content) => {
+  if (!supaClient || !content) return;
+  try { await supaClient.from('wishes').insert({ content }); } catch {}
+};
+
+// 다른 사람 소원 불러오기 (최근 10분, 최신순)
+let otherWishes = [], wishIndex = 0;
+const loadOtherWishes = async () => {
+  if (!supaClient) return;
+  try {
+    const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const { data } = await supaClient.from('wishes').select('content').gte('created_at', tenMinAgo).order('id', { ascending: false }).limit(30);
+    if (data?.length) otherWishes = data.map(w => w.content);
+  } catch {}
+};
 const small = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -56,17 +85,23 @@ addEventListener('resize', resize); resize();
 
 /* ---------- 충전: 다리 조명이 차오르는 것으로 보여준다 ---------- */
 // 한 번 누르면 저절로 차오르고, 차는 동안 더 누르면 빨라진다
-let charge = 0, charging = false, finaleAt = -1, nextShell = .1, idleAt = 1.2;
+let charge = 0, charging = false, finaleAt = -1, nextShell = .1, idleAt = 1.2, nextOtherWishAt = -1;
 const inFinale = () => finaleAt >= 0;
 const spot = () => (Math.random() - .5) * Math.min(viewWidth * .8, 135);
 
 function press(e) {
   sound.unlock(); $('wish').blur();
   const touch = e?.clientX != null;
-  fw.random({
-    x: touch ? (e.clientX / innerWidth - .5) * viewWidth * .9 : spot(),
-    y: touch ? THREE.MathUtils.clamp(92 - (e.clientY / innerHeight) * 90, 36, 84) : 60, size: 17 * Math.max(room, .7), rise: .8,
-  });
+  const x = touch ? (e.clientX / innerWidth - .5) * viewWidth * .9 : spot();
+  const y = touch ? THREE.MathUtils.clamp(92 - (e.clientY / innerHeight) * 90, 36, 84) : 60;
+  // 클릭하면 3발씩 터짐
+  for (let i = 0; i < 3; i++) {
+    fw.after(i * .15, () => fw.random({
+      x: x + (Math.random() - .5) * 20,
+      y: y + (Math.random() - .5) * 10,
+      size: (14 + Math.random() * 8) * Math.max(room, .7), rise: .8,
+    }));
+  }
   if (inFinale()) return;
   if (charging) charge = Math.min(charge + .05, 1);
   charging = true; document.body.classList.add('charging');
@@ -95,11 +130,15 @@ function splitLines(wish, max) {
 // 넓은 화면에서는 점이 촘촘해 하얗게 번지므로 밝기를 낮춘다
 const glow = small ? 1.25 : .85, wishRed = PALETTE.red.clone().multiplyScalar(glow), wishGold = PALETTE.gold.clone().multiplyScalar(glow * .8);
 
-// 소원은 이 화면에서만 쓰고 어디에도 저장하거나 보내지 않는다
-function writeWish(start) {
-  const typed = $('wish').value.trim().replace(/\s+/g, ' ') || '주식대박';
+// 소원을 DB에 저장하고 불꽃 글자로 표시
+function writeWish(start, wishText, isOther = false) {
+  const raw = (wishText || $('wish').value).trim().replace(/\s+/g, ' ') || '주식대박';
+  const typed = censor(raw); // 욕설 필터링
   const wish = /[!?~.♥]$/.test(typed) ? typed : typed + '!', width = Math.min(viewWidth * .88, 128);
-  $('caption').textContent = `2027년 ${wish}`;
+  if (!isOther) {
+    $('caption').textContent = `2027년 ${wish}`;
+    saveWish(typed); // DB에 저장 (필터링된 버전)
+  }
   const lines = splitLines(wish, 8).map((l) => l.map((c) => (c === ' ' ? { width: .35 } : { ...glyph(c, small ? 230 : 330), emoji: /\p{Extended_Pictographic}/u.test(c) })));
   const total = (l) => l.reduce((sum, g) => sum + g.width + .06, 0);
   const em = Math.min(width / Math.max(...lines.map(total)), lines.length > 1 ? 17 : 24);
@@ -211,8 +250,9 @@ function nextShow() {
 function finale() {
   if (inFinale()) return;
   finaleAt = fw.now; charge = 1; nextShell = .1; charging = false;
+  nextOtherWishAt = -1; // 다른 소원 표시 중단
   document.body.classList.remove('charging'); document.body.classList.add('finale');
-  $('wish').blur(); writeWish(2.1); sound.bell(); navigator.vibrate?.(200);
+  $('wish').blur(); writeWish(2.1, null, false); sound.bell(); navigator.vibrate?.(200);
   const name = document.body.dataset.show = nextShow(); shows[name]();
 }
 
@@ -248,13 +288,26 @@ function frame() {
 
   if (inFinale()) {
     charge = Math.max(1 - (t - finaleAt) / FINALE_SEC, 0);
-    if (!charge) { finaleAt = -1; idleAt = t + 3; document.body.classList.remove('finale'); }
+    if (!charge) {
+      finaleAt = -1; idleAt = t + 3; document.body.classList.remove('finale');
+      // 쇼 끝나면 다른 사람 소원 불러오기
+      loadOtherWishes();
+      wishIndex = 0;
+      nextOtherWishAt = t + 6.5;
+    }
   } else if (charging) {
     charge = Math.min(charge + dt / FILL_SEC, 1);
     if (charge >= nextShell) { nextShell += .2; fw.random({ x: spot(), size: 14 + charge * 12 }); }
     if (charge >= 1) finale();
   } else {
     if (t > idleAt) { idleAt = t + 2.4 + Math.random() * 2; fw.random({ x: spot() }); }
+    // 다른 사람 소원 6.5초마다 불꽃으로 표시 (최신순)
+    if (nextOtherWishAt > 0 && t > nextOtherWishAt && otherWishes.length > 0) {
+      const wish = otherWishes[wishIndex % otherWishes.length];
+      writeWish(fw.now, wish, true);
+      wishIndex++;
+      nextOtherWishAt = t + 6.5;
+    }
   }
   sound.charge(charge, charging);
   fw.update();

@@ -23,6 +23,25 @@ export const textShape = (text, count) => sample((g, w, h) => {
   g.fillText(text, w / 2, h / 2, w * .96);
 }, count);
 
+// 글자 하나를 고른 간격의 점으로 바꾼다. 좌표는 글자 크기 1 기준이고 이모지는 원래 색을 살린다
+export function glyph(char, count) {
+  const c = document.createElement('canvas'), S = 220, E = 160; c.width = c.height = S;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.font = `700 ${E}px "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  g.fillText(char, S / 2, S / 2);
+  const width = g.measureText(char).width / E, px = g.getImageData(0, 0, S, S).data, hit = [], out = [];
+  for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) if (px[(y * S + x) * 4 + 3] > 128) hit.push([x, y]);
+  for (let i = hit.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [hit[i], hit[j]] = [hit[j], hit[i]]; }
+  // 서로 너무 가까운 점은 버려서 획이 뭉치지 않게 한다
+  const gap = Math.max(Math.sqrt(hit.length * 4 / count) * .8, 3) ** 2;
+  for (const [x, y] of hit) {
+    if (out.length >= count) break;
+    if (out.some((p) => (p[0] - x) ** 2 + (p[1] - y) ** 2 < gap)) continue;
+    const o = (y * S + x) * 4; out.push([x, y, px[o] / 255, px[o + 1] / 255, px[o + 2] / 255]);
+  }
+  return { width, points: out.map(([x, y, r, gg, b]) => [(x - S / 2) / E, (S / 2 - y) / E, r, gg, b]) };
+}
+
 export const heartShape = (count) => sample((g, w, h) => {
   g.lineWidth = 16; g.beginPath();
   for (let a = 0; a <= Math.PI * 2 + .01; a += .05) {

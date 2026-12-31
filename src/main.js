@@ -4,13 +4,13 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildScene, shared, ledSpan, BRIDGE } from './scene.js';
-import { Fireworks, PALETTE } from './fireworks.js?v=4';
-import { textShape, heartShape, sheepShape, starShape, chartShape, arrowShape } from './shapes.js?v=4';
-import { Sound } from './audio.js?v=4';
+import { Fireworks, PALETTE } from './fireworks.js?v=6';
+import { textShape, heartShape, sheepShape, starShape, glyph, chartShape, arrowShape } from './shapes.js?v=6';
+import { Sound } from './audio.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const NEW_YEAR = Date.parse('2027-01-01T00:00:00+09:00');
-const FILL_SEC = 2.2, FINALE_SEC = 19;
+const FILL_SEC = 2.2, FINALE_SEC = 24;
 const small = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -29,10 +29,10 @@ composer.addPass(bloom); composer.addPass(new OutputPass());
 
 const sound = new Sound();
 const flash = new THREE.Color(); let shake = 0;
-const fw = new Fireworks(small ? 80000 : 200000, {
+const fw = new Fireworks(small ? 110000 : 260000, {
   onLaunch: (s) => sound.launch(s),
   onBurst: (s) => {
-    sound.burst(s);
+    if (s.type === 'glyph') { sound.slam(.8); navigator.vibrate?.(25); } else sound.burst(s);
     flash.lerp(s.color, .6).multiplyScalar(1).addScalar(.12);
     shared.uFlashPos.value.set(s.x, s.y, s.z); flashPower = Math.min(flashPower + s.size / 26, calm ? .7 : 2 * room * room);
     if (!calm) shake = Math.min(shake + s.size / 90, .7);
@@ -54,7 +54,7 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-/* ---------- 게이지 ---------- */
+/* ---------- 충전: 다리 조명이 차오르는 것으로 보여준다 ---------- */
 // 한 번 누르면 저절로 차오르고, 차는 동안 더 누르면 빨라진다
 let charge = 0, charging = false, finaleAt = -1, nextShell = .1, idleAt = 1.2;
 const inFinale = () => finaleAt >= 0;
@@ -72,7 +72,6 @@ function press(e) {
   charging = true; document.body.classList.add('charging');
 }
 $('view').addEventListener('pointerdown', press);
-$('gauge').addEventListener('pointerdown', () => press());
 $('fire').addEventListener('click', () => press());
 const isKey = (e) => (e.code === 'Space' || e.code === 'Enter') && !e.target.closest?.('button, input');
 addEventListener('keydown', (e) => { if (isKey(e)) { e.preventDefault(); if (!e.repeat) press(); } });
@@ -82,73 +81,57 @@ $('sound').addEventListener('click', () => {
   const on = sound.toggle(); $('sound').setAttribute('aria-pressed', String(on)); $('sound').textContent = on ? '소리 끄기' : '소리 켜기';
 });
 
-/* ---------- 빠바바박 문구 ---------- */
+/* ---------- 빠바바박 소원 글자 ---------- */
 const chars = (t) => (Intl.Segmenter ? [...new Intl.Segmenter('ko').segment(t)].map((g) => g.segment) : [...t]);
-let letters = [], wishFrom = 0;
 
-// "2027년" + 소원. 소원은 이 화면에서만 쓰고 어디에도 저장하거나 보내지 않는다.
-function buildText() {
+// 한 줄에 담기 어려우면 가운데와 가까운 띄어쓰기(없으면 한가운데)에서 두 줄로 나눈다
+function splitLines(wish, max) {
+  const c = chars(wish); if (c.length <= max) return [c];
+  const mid = c.length / 2, gaps = c.map((v, i) => (v === ' ' ? i : -1)).filter((i) => i > 0).sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid));
+  const cut = gaps.length && Math.abs(gaps[0] - mid) < 3 ? gaps[0] : Math.ceil(mid);
+  return [c.slice(0, cut), c.slice(cut)].map((l) => chars(l.join('').trim()));
+}
+
+// 넓은 화면에서는 점이 촘촘해 하얗게 번지므로 밝기를 낮춘다
+const glow = small ? 1.25 : .85, wishRed = PALETTE.red.clone().multiplyScalar(glow), wishGold = PALETTE.gold.clone().multiplyScalar(glow * .8);
+
+// 소원은 이 화면에서만 쓰고 어디에도 저장하거나 보내지 않는다
+function writeWish(start) {
   const typed = $('wish').value.trim().replace(/\s+/g, ' ') || '주식대박';
-  const wish = /[!?~.♥]$/.test(typed) ? typed : typed + '!', box = $('slam');
-  box.replaceChildren(); box.style.fontSize = ''; letters = [];
-  for (const [text, hot] of [['2027년', false], [wish, true]]) {
-    const line = document.createElement('b'); if (hot) wishFrom = letters.length;
-    for (const c of chars(text)) {
-      if (c === ' ') { line.append('\u2002'); continue; }
-      const el = document.createElement('i'), i = letters.length; el.textContent = el.dataset.c = c;
-      el.className = (hot ? 'hot' : '') + (/\p{Extended_Pictographic}/u.test(c) ? ' emoji' : '');
-      el.style.setProperty('--i', i); el.style.setProperty('--r', `${i % 2 ? 28 : -28}deg`); line.append(el); letters.push(el);
+  const wish = /[!?~.♥]$/.test(typed) ? typed : typed + '!', width = Math.min(viewWidth * .88, 128);
+  $('caption').textContent = `2027년 ${wish}`;
+  const lines = splitLines(wish, 8).map((l) => l.map((c) => (c === ' ' ? { width: .35 } : { ...glyph(c, small ? 230 : 330), emoji: /\p{Extended_Pictographic}/u.test(c) })));
+  const total = (l) => l.reduce((sum, g) => sum + g.width + .06, 0);
+  const em = Math.min(width / Math.max(...lines.map(total)), lines.length > 1 ? 17 : 24);
+  let when = start;
+  lines.forEach((l, row) => {
+    let x = -total(l) * em / 2; const y = (lines.length > 1 ? 53 : 56) + ((lines.length - 1) / 2 - row) * em * 1.12;
+    for (const g of l) {
+      const cx = x + g.width * em / 2; x += (g.width + .06) * em; if (!g.points) continue;
+      fw.after(when, () => fw.launch({ x: cx, y, z: -58, type: 'glyph', points: g.points, emoji: g.emoji, size: em, color: wishRed, shine: wishGold, rise: .5, life: 5.8 - (when - start) * .3, dot: Math.max(em * .052, .5) }));
+      when += .17;
     }
-    box.append(line);
-  }
-  box.classList.toggle('long', chars(wish).length > 6); // 길면 두 줄로
-  const widest = box.classList.contains('long') ? Math.max(...[...box.children].map((l) => l.offsetWidth)) : [...box.children].reduce((w, l) => w + l.offsetWidth, 0) * 1.05;
-  const fit = (innerWidth - 48) / widest; if (fit < 1) box.style.fontSize = `${fit}em`;
-  document.querySelector('h1').setAttribute('aria-label', `2027년 ${wish} 새해 복 많이 받으세요`);
-}
-const ray = new THREE.Vector3();
-
-function hit(el, power) {
-  sound.slam(power); navigator.vibrate?.(25);
-  if (calm) return;
-  shake = Math.min(shake + power * .7, 1.3);
-  const d = 9 * power, r = () => (Math.random() - .5) * d * 2;
-  document.querySelector('h1').animate([{ translate: `${r()}px ${d}px` }, { translate: `${r()}px ${-d / 2}px` }, { translate: '0 0' }], 130);
-  // 글자의 화면 위치를 3D 공간으로 옮겨 그 자리에서 불똥을 튀긴다
-  const b = el.getBoundingClientRect();
-  ray.set((b.left + b.width / 2) / innerWidth * 2 - 1, 1 - (b.top + b.height / 2) / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize();
-  const p = ray.multiplyScalar(48).add(camera.position), hot = el.className.includes('hot');
-  for (let i = 0; i < 46 * power; i++) {
-    const a = Math.random() * Math.PI * 2, v = (14 + Math.random() * 30) * power * room;
-    fw.emit(p.x, p.y, p.z, Math.cos(a) * v, Math.sin(a) * v + 5, Math.random() * 6, hot && i % 3 ? PALETTE.red : PALETTE.gold, .45 + Math.random() * .6, .34, 2.4, 16, 0, 9, .014);
-  }
-}
-
-function slamText() {
-  buildText(); let at = .1;
-  letters.forEach((el, i) => {
-    const hot = i >= wishFrom, power = i >= letters.length - 3 ? 1.5 : hot ? 1.15 : .7;
-    if (i === wishFrom) at += .22; // "2027년" 다음에 한 박자 쉬고
-    fw.after(at, () => el.classList.add('in')); fw.after(at + .17, () => hit(el, power));
-    at += hot ? .17 : .085;
   });
 }
 
 /* ---------- 피날레: 다섯 가지 쇼 ---------- */
 const P = PALETTE, any = (a) => a[Math.floor(Math.random() * a.length)];
 const wide = () => Math.min(viewWidth, 150), W = (f) => wide() * f;
-const at = (t, fn) => fw.after(t, fn), shell = (t, o) => at(t, () => fw.launch(typeof o === 'function' ? o() : o));
+// 소원 글자가 떠 있는 동안 하늘을 비워두려고 5초 이후 순서를 뒤로 민다
+const at = (t, fn) => fw.after(t > 5 ? t + 1.5 : t, fn), shell = (t, o) => at(t, () => fw.launch(typeof o === 'function' ? o() : o));
 const dots = (n) => Math.round(n * (small ? .6 : 1));
 
 // 모양 불꽃. span은 화면 폭에 대한 비율, max는 넓은 화면에서의 한계
 const figure = (t, shape, span, max, o) => shell(t, () => ({ x: 0, y: 64, z: -60, type: 'shape', shape, size: Math.min(viewWidth * span, max), life: 4.6, dot: .95, ...o }));
-const year = (colors, t = 2.9) => figure(t, textShape('2027', dots(1900)), .82, 118, { colors, rise: 1.2, life: 6, dot: viewWidth < 100 ? .8 : 1.15 });
+const year = (colors) => figure(1, textShape('2027', dots(1300)), .62, 66, { colors, y: 88, rise: 1, life: 7.2, dot: viewWidth < 100 ? .7 : .85 });
 const barrage = (from, count, types, colors) => {
-  const n = Math.round(count * room);
-  for (let i = 0; i < n; i++) shell(from + i * 3.6 / n, () => ({ x: W((Math.random() - .5) * .95), y: 42 + Math.random() * 42, size: (20 + Math.random() * 16) * room, rise: .9, type: any(types), color: any(colors) }));
+  const n = Math.round(count * 1.6 * room);
+  for (let i = 0; i < n; i++) shell(from + 2.2 + i * 4.4 / n, () => ({ x: (Math.random() - .5) * Math.min(viewWidth * .92, 230), y: 42 + Math.random() * 42, size: (20 + Math.random() * 16) * room, rise: .9, type: any(types), color: any(colors) }));
 };
-const ending = (type, colors, size = 40) => { for (let i = 0; i < 5; i++) shell(15.3 + i * .12, () => ({ x: W((i - 2) * .22), y: 74 - Math.abs(i - 2) * 4, type, size: size * room, color: any(colors) })); };
-const sides = (types, colors) => { for (let i = 0; i < 6; i++) shell(5.2 + i * .45, () => ({ x: W(i % 2 ? .42 : -.42), y: 32 + Math.random() * 10, z: -80, size: 13, type: any(types), color: any(colors) })); };
+const ending = (type, colors, size = 40) => {
+  for (const [wave, lift] of [[0, 0], [1.2, -14]]) for (let i = 0; i < 5; i++) shell(18 + wave + i * .1, () => ({ x: W((i - 2) * .22), y: 76 + lift - Math.abs(i - 2) * 4, type, size: size * room * (wave ? .8 : 1), color: any(colors) }));
+};
+const sides = (types, colors) => { for (let i = 0; i < 20; i++) shell(3.6 + i * .5, () => ({ x: (i % 2 ? 1 : -1) * viewWidth * (viewWidth > 150 ? .3 + Math.random() * .1 : .42), y: 34 + Math.random() * 22, z: -80, size: 11 + Math.random() * 5, type: any(types), color: any(colors) })); };
 
 // 다리에서 뿜는 여는 불기둥도 쇼마다 순서가 다르다
 const opening = (order, colors) => {
@@ -161,12 +144,15 @@ const opening = (order, colors) => {
   }
 };
 
+// 2027년 붉은 양의 해. 모든 쇼에 나온다
+const sheep = (t, color, o) => figure(t, sheepShape(dots(800)), .5, 58, { color, ...o });
+
 const shows = {
   classic() {
     opening('cross', [P.red, P.gold, P.cyan, P.pink]);
     for (const [t, f, y] of [[.5, -.3, 62], [.7, .3, 62], [1, 0, 74]]) shell(t, { x: W(f), y, type: 'double', size: 26 * room });
     year([P.red, P.gold, P.gold, P.coral]); sides(['peony', 'ring', 'crackle'], [P.cyan, P.green, P.violet, P.pink]);
-    figure(8.4, sheepShape(dots(800)), .5, 58, { x: W(-.2), color: P.coral });
+    sheep(8.4, P.coral, { x: W(-.2) });
     figure(9.1, heartShape(dots(420)), .3, 38, { x: W(.29), y: 68, color: P.pink, life: 4 });
     barrage(11.6, 28, ['peony', 'double', 'ring', 'crackle', 'palm', 'rainbow'], Object.values(P)); ending('willow', [P.gold]);
   },
@@ -175,7 +161,7 @@ const shows = {
     opening('bloom', G);
     for (const f of [-.34, 0, .34]) shell(.6 + Math.abs(f), { x: W(f), y: 68, type: 'willow', size: 28 * room, color: P.gold });
     year([P.gold, P.white, P.white, P.gold]); sides(['crackle', 'palm'], G);
-    figure(7.6, textShape('福', dots(900)), .5, 46, { y: 62, color: P.gold });
+    figure(7.6, textShape('福', dots(900)), .36, 40, { x: W(.27), y: 62, color: P.gold }); sheep(7.9, P.coral, { x: W(-.2) });
     at(9.6, () => fw.curtain(W(1), 82, 4.2, G));
     barrage(12, 16, ['palm', 'crackle', 'split'], G); ending('willow', [P.gold], 44);
   },
@@ -186,6 +172,7 @@ const shows = {
     year([P.cyan, P.blue, P.violet, P.pink]); sides(['saturn', 'ring'], N);
     for (const [t, f, y] of [[8, -.33, 54], [8.3, 0, 72], [8.6, .33, 54]]) figure(t, starShape(dots(330)), .27, 32, { x: W(f), y, color: any([P.cyan, P.gold, P.pink]) });
     shell(9.6, { x: 0, y: 48, type: 'saturn', size: 24 * room, color: P.gold });
+    sheep(10.8, P.cyan);
     barrage(11.6, 24, ['spiral', 'saturn', 'spiral', 'crackle'], N); ending('saturn', N, 28);
   },
   bloom() {
@@ -194,6 +181,7 @@ const shows = {
     for (const [t, f, y] of [[.5, 0, 72], [.8, -.3, 60], [.8, .3, 60]]) shell(t, { x: W(f), y, type: 'flower', size: 27 * room, color: any(F) });
     year([P.pink, P.coral, P.pink, P.violet]); sides(['flower'], F);
     for (let i = 0; i < 5; i++) figure(7.8 + i * .4, heartShape(dots(280)), .24, 27, { x: W((i - 2) * .2), y: i % 2 ? 50 : 70, color: F[i], life: 3.6 });
+    sheep(10.8, P.pink);
     barrage(11.6, 26, ['flower', 'flower', 'double', 'peony'], [...F, P.gold]); ending('flower', F, 34);
   },
   bull() {
@@ -203,6 +191,7 @@ const shows = {
     year([P.red, P.gold, P.gold, P.red]); sides(['split', 'crackle'], R);
     figure(7.7, chartShape(dots(1300)), .8, 84, { y: 62, colors: [P.red, P.red, P.blue, P.red, P.red, P.blue, P.red, P.red], life: 5 });
     figure(9.6, arrowShape(dots(650)), .84, 92, { y: 66, z: -56, color: P.gold, life: 4 });
+    sheep(12.4, P.red);
     barrage(12.2, 24, ['split', 'peony', 'rainbow', 'palm'], R); ending('split', R, 30);
   },
 };
@@ -223,7 +212,7 @@ function finale() {
   if (inFinale()) return;
   finaleAt = fw.now; charge = 1; nextShell = .1; charging = false;
   document.body.classList.remove('charging'); document.body.classList.add('finale');
-  $('wish').blur(); slamText(); sound.bell(); navigator.vibrate?.(200);
+  $('wish').blur(); writeWish(2.1); sound.bell(); navigator.vibrate?.(200);
   const name = document.body.dataset.show = nextShow(); shows[name]();
 }
 
@@ -248,7 +237,7 @@ function tickClock() {
 /* ---------- 루프 ---------- */
 const look = new THREE.Vector2(), aim = new THREE.Vector2();
 addEventListener('pointermove', (e) => aim.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5));
-const clock = new THREE.Clock(); let slow = 0, shown = -1, fountain = .25;
+const clock = new THREE.Clock(); let slow = 0, fountain = .25;
 
 function frame() {
   const raw = clock.getDelta(), dt = Math.min(raw, .05), t = (shared.uTime.value += dt);
@@ -279,8 +268,6 @@ function frame() {
   camera.position.set(drift + look.x * 16 + Math.sin(t * 61) * shake * .4, 9 - look.y * 5 + Math.sin(t * 53) * shake * .4, 95 - (inFinale() && !calm ? 5 : 0) * Math.sin(Math.min((t - finaleAt) / FINALE_SEC, 1) * Math.PI));
   camera.lookAt(look.x * 8, 31, -60);
 
-  const pct = Math.round(charge * 100);
-  if (pct !== shown) { shown = pct; $('fill').style.clipPath = `inset(0 ${100 - pct}% 0 0 round 9px)`; $('pct').textContent = pct; $('gauge').setAttribute('aria-valuenow', pct); }
   composer.render();
 
   // 느린 기기에서는 해상도를 단계적으로 낮춘다
@@ -290,5 +277,7 @@ function frame() {
 
 // 불꽃 글자가 이 글꼴로 그려지므로 미리 불러둔다. 실패해도 기본 글꼴로 진행한다.
 document.fonts?.load('260px "Black Han Sans"', '2027').catch(() => {});
+const loadWishFont = () => document.fonts?.load('700 160px "Gothic A1"', $('wish').value + '주식대박!').catch(() => {});
+$('wish').addEventListener('input', loadWishFont); loadWishFont();
 renderer.setAnimationLoop(frame);
 document.addEventListener('visibilitychange', () => clock.getDelta());

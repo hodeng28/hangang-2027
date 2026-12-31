@@ -27,41 +27,14 @@ footer { z-index: 1; position: fixed; inset: auto 0 0; width: min(640px, 100%); 
 .charging .wish, .finale .wish { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
 .hint { text-align: center; font-weight: 700; margin-bottom: 10px; text-shadow: 0 1px 10px var(--night); transition: opacity .5s; }
 .charging .hint, .finale .hint { opacity: 0; }
-.row { display: flex; align-items: center; gap: 14px; }
-#gauge { flex: 1; height: 26px; padding: 4px; border-radius: 13px; overflow: hidden; pointer-events: auto; cursor: pointer; touch-action: none;
-  background: rgb(7 8 23 / .6); border: 1px solid rgb(255 243 223 / .4); }
-#fill { height: 100%; border-radius: 9px; clip-path: inset(0 100% 0 0);
-  background: linear-gradient(90deg, #ff3148, #ff9d3c 28%, #ffe066 48%, #4dff9a 66%, #38c8ff 84%, #b07bff); }
-.finale #gauge { border-color: var(--gold); }
-.pct { text-shadow: 0 0 10px var(--night), 0 1px 3px var(--night); min-width: 78px; text-align: right; font: 400 30px/1 var(--display); font-variant-numeric: tabular-nums; }
 
-h1 { position: fixed; inset: auto 0 max(116px, 15vh); text-align: center; font: 400 clamp(26px, 9vw, 104px)/1.1 var(--display); padding: 0 20px;
-  text-shadow: 0 2px 26px rgb(7 8 23 / .9); opacity: 0; transform: translateY(14px); pointer-events: none; transition: opacity .8s, transform .8s; }
-.finale h1 { opacity: 1; transform: none; transition: none; }
-h1 small { display: block; margin-top: 6px; font-size: .38em; color: var(--paper); opacity: 0; }
-.finale h1 small { opacity: 1; transition: opacity .6s 2.4s; }
-
-/* 한 글자씩 날아와 꽂히는 문구. 본체는 입체 두께, ::after는 흐르는 금속 광택 */
-#slam { display: block; }
-#slam b { display: inline-block; font-weight: 400; white-space: nowrap; }
-#slam b + b { margin-left: .3em; }
-#slam.long b { display: table; margin: 0 auto; }
-#slam i.emoji::after { content: none; }
-#slam i { position: relative; display: inline-block; font-style: normal; opacity: 0; color: #a3380a;
-  text-shadow: 0 1px 0 #a3380a, 0 2px 0 #92300a, 0 3px 0 #7d2708, 0 4px 0 #671e07, 0 5px 0 #521605, 0 9px 16px rgb(0 0 0 / .75), 0 0 34px rgb(255 160 50 / .7); }
-#slam i::after { content: attr(data-c); position: absolute; inset: 0; text-shadow: none; color: transparent; -webkit-background-clip: text; background-clip: text;
-  background-image: linear-gradient(115deg, #ffb72e 0 20%, #ffe88a 34%, #fff 42%, #ffe88a 50%, #ff9d1f 66%, #ffb72e 100%); background-size: 320% 100%; animation: shine 1.7s linear infinite; animation-delay: calc(var(--i) * -.09s); }
-#slam i.hot { font-size: 1.28em; color: #7a0618;
-  text-shadow: 0 1px 0 #8c0a1e, 0 2px 0 #7a0618, 0 3px 0 #690414, 0 4px 0 #570310, 0 6px 0 #43020c, 0 10px 18px rgb(0 0 0 / .75), 0 0 40px rgb(255 50 70 / .9); }
-#slam i.hot::after { background-image: linear-gradient(115deg, #ff2e47 0 20%, #ff8a5c 34%, #fff 42%, #ffd36b 50%, #ff3d3d 66%, #ff2e47 100%); }
-#slam i.in { opacity: 1; animation: slam .34s cubic-bezier(.5, 0, .9, .6) both, hop 1.5s calc(1.6s + var(--i) * .07s) ease-in-out infinite; }
-@keyframes slam { 0% { opacity: 0; transform: translateY(-.7em) scale(5) rotate(var(--r)); } 50% { opacity: 1; transform: scale(.78, .7); filter: brightness(3); animation-timing-function: ease-out; } 74% { transform: scale(1.22) rotate(calc(var(--r) * -.25)); filter: brightness(1.6); } 100% { transform: none; filter: none; } }
-@keyframes hop { 0%, 34%, 100% { transform: none; } 12% { transform: translateY(-.16em) scale(1.1); } 24% { transform: scale(1.05, .92); } }
-@keyframes shine { from { background-position: 100% 0; } to { background-position: -52% 0; } }
+h1 { position: fixed; z-index: 1; inset: auto 0 max(44px, 7vh); padding: 0 20px; text-align: center; font: 700 clamp(20px, 2.4vw, 28px)/1.4 "Gothic A1", "Apple SD Gothic Neo", sans-serif;
+  text-shadow: 0 1px 14px var(--night), 0 0 4px var(--night); opacity: 0; pointer-events: none; transition: opacity .6s; }
+h1 small { display: block; font-size: .68em; font-weight: 500; }
+.finale h1 { opacity: 1; transition: opacity 1s 3.4s; }
 #count { position: fixed; inset: 0; display: grid; place-items: center; font: 400 min(46vw, 46vh)/1 var(--display); color: var(--gold); pointer-events: none; }
 
 .fallback { display: none; }
 .unsupported .fallback { display: block; position: fixed; inset: 40% 24px auto; text-align: center; }
 .unsupported footer, .unsupported h1, .unsupported #sound { display: none; }
-@media (max-width: 480px) { .time strong, .pct { font-size: 26px; } .pct { min-width: 66px; } }
-@media (prefers-reduced-motion: reduce) { #slam i.in, #slam i::after { animation: none; } h1 { transform: none; transition: opacity .5s; } }
+@media (max-width: 480px) { .time strong { font-size: 26px; } }

@@ -16,20 +16,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
-<script type="module" src="src/main.js?v=5"></script>
+<script type="module" src="src/main.js?v=6"></script>
 </head>
 <body>
 <canvas id="view" aria-label="불꽃이 터지는 한강 야경"></canvas>
 
 <header>
   <div class="time"><span id="clock-label">2027년까지</span><strong id="clock">&nbsp;</strong></div>
-  <button id="sound" type="button" aria-pressed="true">소리 끄기</button>
+  <button id="sound" type="button" aria-pressed="false">소리 켜기</button>
 </header>
 
 <div id="count" aria-live="assertive"></div>
-<h1 aria-label="2027 한강 불꽃놀이"><span id="slam" aria-hidden="true"></span><small aria-hidden="true">새해 복 많이 받으세요</small></h1>
+<h1><span id="caption">2027 한강 불꽃놀이</span><small>새해 복 많이 받으세요</small></h1>
 
 <footer>
   <div class="wish">
@@ -40,10 +40,6 @@
     </div>
   </div>
   <p class="hint">화면을 톡 눌러도 터져요</p>
-  <div class="row">
-    <div id="gauge" role="progressbar" aria-label="불꽃 게이지" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div></div>
-    <div class="pct"><span id="pct">0</span>%</div>
-  </div>
 </footer>
 
 <p class="fallback">이 브라우저에서는 3D 화면을 표시할 수 없습니다. 최신 Chrome이나 Safari로 열어주세요.</p>

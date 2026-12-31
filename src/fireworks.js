@@ -31,9 +31,9 @@ export class Fireworks {
           float k = aMove.y, s = (1. - exp(-k * t)) / k;
           vec3 p = position + aVel * s; p.y -= aMove.z * (t - s) / k;
           float tail = 1. - aMove.x / .64;
-          float a = pow(1. - u, 1.4) * tail * tail;
+          float a = (aMove.w > 1.5 ? .72 * (1. - smoothstep(.62, 1., u)) : pow(1. - u, 1.4)) * tail * tail;
           float seed = fract(dot(aVel, vec3(12.9, 78.2, 37.7)));
-          if (aMove.w > .5) a *= mix(1., step(.55, fract(seed * 7. + uTime * (9. + seed * 9.))) * 2.4, smoothstep(.25, .5, u));
+          if (aMove.w > .5 && aMove.w < 1.5) a *= mix(1., step(.55, fract(seed * 7. + uTime * (9. + seed * 9.))) * 2.4, smoothstep(.25, .5, u));
           vC = mix(aCol, vec3(1., .93, .8), exp(-age * 5.) * .75) * a * (2.1 + 2.2 * exp(-age * 7.)) * mix(.12, 1., smoothstep(0., .3, age));
           vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
           gl_PointSize = max(aLife.z * (.45 + .55 * tail) * uScale / -mv.z, 1.);
@@ -113,10 +113,15 @@ export class Fireworks {
       }
     }
     if (s.type === 'mini') sphere(n(46), R, color, { trail: 7, life: 1.5, sz: .75 });
+    if (s.type === 'glyph') {
+      const k = 4.5, tint = new THREE.Color();
+      for (const [px, py, r, g, b] of s.points) this.emit(x, y, z, px * R * k, py * R * k, rand(-.6, .6), s.emoji ? tint.setRGB(r, g, b, THREE.SRGBColorSpace) : tint.copy(color).lerp(s.shine, Math.max(0, 1 - Math.abs(px + py * .6 - .12) * 4.5)), s.life * rand(.94, 1.04), s.dot, k, .35, 2, 2, .03);
+      sphere(n(40), R * .75, PALETTE.gold, { life: .8, trail: 5, sz: .5 });
+    }
     if (s.type === 'shape') {
       for (const [px, py] of s.shape) {
         const k = 2.6, c = s.colors ? s.colors[Math.min(s.colors.length - 1, Math.floor((px + .5) * s.colors.length))] : color;
-        this.emit(x, y, z, px * R * k, py * R * k, rand(-1, 1), c, s.life || 5.2, s.dot || 1.05, k, .7, 0, 2, .05);
+        this.emit(x, y, z, px * R * k, py * R * k, rand(-1, 1), c, s.life || 5.2, s.dot || 1.05, k, .5, 2, 2, .05);
       }
       sphere(n(110), R * .5, PALETTE.white, { life: 1.1, trail: 3, sz: .6 });
     }

@@ -1,6 +1,6 @@
 // 소리도 파일 없이 전부 브라우저에서 합성한다
 export class Sound {
-  constructor() { this.on = true; }
+  constructor() { this.on = false; }
   unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;

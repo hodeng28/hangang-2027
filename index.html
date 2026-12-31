@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js?v=3"></script>
 </head>
 <body>
 <canvas id="view" aria-label="불꽃이 터지는 한강 야경"></canvas>
@@ -29,10 +29,14 @@
 </header>
 
 <div id="count" aria-live="assertive"></div>
-<h1 aria-label="2027년 주식대박! 새해 복 많이 받으세요"><span id="slam" aria-hidden="true"></span><small aria-hidden="true">새해 복 많이 받으세요</small></h1>
+<h1 aria-label="2027 한강 불꽃놀이"><span id="slam" aria-hidden="true"></span><small aria-hidden="true">새해 복 많이 받으세요</small></h1>
 
 <footer>
-  <p class="hint">화면을 꾹 눌러 불꽃을 채우세요</p>
+  <div class="wish">
+    <label for="wish">소원을 적어보세요!</label>
+    <input id="wish" type="text" maxlength="12" placeholder="주식대박" autocomplete="off" enterkeyhint="done">
+  </div>
+  <p class="hint">화면을 꾹 눌러 소원을 쏘아 올리세요</p>
   <div class="row">
     <div id="gauge" role="progressbar" aria-label="불꽃 게이지" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div></div>
     <div class="pct"><span id="pct">0</span>%</div>

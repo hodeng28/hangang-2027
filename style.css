@@ -12,8 +12,15 @@ header { position: fixed; inset: 0 0 auto; display: flex; justify-content: space
 #sound:hover { background: rgb(255 243 223 / .16); }
 #sound:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
-body::after { content: ''; position: fixed; inset: auto 0 0; height: 130px; background: linear-gradient(transparent, rgb(7 8 23 / .8)); pointer-events: none; }
+body::after { content: ''; position: fixed; inset: auto 0 0; height: 230px; background: linear-gradient(transparent, rgb(7 8 23 / .8)); pointer-events: none; }
 footer { z-index: 1; position: fixed; inset: auto 0 0; width: min(640px, 100%); margin: auto; padding: 0 24px max(28px, env(safe-area-inset-bottom)); pointer-events: none; }
+.wish { width: min(340px, 100%); margin: 0 auto 14px; text-align: center; transition: opacity .3s; }
+.wish label { display: block; margin-bottom: 6px; font: 400 20px/1.3 var(--display); color: var(--gold); text-shadow: 0 1px 10px var(--night); }
+#wish { width: 100%; height: 48px; padding: 0 16px; border: 1px solid rgb(255 243 223 / .45); border-radius: 12px; background: rgb(7 8 23 / .7); color: var(--paper);
+  font: 700 18px/1 "Gothic A1", "Apple SD Gothic Neo", sans-serif; text-align: center; pointer-events: auto; user-select: text; -webkit-user-select: text; }
+#wish::placeholder { color: rgb(255 243 223 / .62); }
+#wish:focus { outline: 3px solid var(--gold); outline-offset: 2px; }
+.finale .wish { opacity: 0; } .finale #wish { pointer-events: none; }
 .hint { text-align: center; font-weight: 700; margin-bottom: 10px; text-shadow: 0 1px 10px var(--night); transition: opacity .5s; }
 .touched .hint { opacity: .65; } .finale .hint { opacity: 0; }
 .row { display: flex; align-items: center; gap: 14px; }
@@ -31,7 +38,11 @@ h1 small { display: block; margin-top: 6px; font-size: .38em; color: var(--paper
 .finale h1 small { opacity: 1; transition: opacity .6s 2.4s; }
 
 /* 한 글자씩 날아와 꽂히는 문구. 본체는 입체 두께, ::after는 흐르는 금속 광택 */
-#slam { display: block; white-space: nowrap; }
+#slam { display: block; }
+#slam b { display: inline-block; font-weight: 400; white-space: nowrap; }
+#slam b + b { margin-left: .3em; }
+#slam.long b { display: table; margin: 0 auto; }
+#slam i.emoji::after { content: none; }
 #slam i { position: relative; display: inline-block; font-style: normal; opacity: 0; color: #a3380a;
   text-shadow: 0 1px 0 #a3380a, 0 2px 0 #92300a, 0 3px 0 #7d2708, 0 4px 0 #671e07, 0 5px 0 #521605, 0 9px 16px rgb(0 0 0 / .75), 0 0 34px rgb(255 160 50 / .7); }
 #slam i::after { content: attr(data-c); position: absolute; inset: 0; text-shadow: none; color: transparent; -webkit-background-clip: text; background-clip: text;

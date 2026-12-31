@@ -60,7 +60,7 @@ const inFinale = () => finaleAt >= 0;
 const spot = () => (Math.random() - .5) * Math.min(viewWidth * .8, 135);
 
 function press(e) {
-  sound.unlock(); if (holding) return; holding = true;
+  sound.unlock(); $('wish').blur(); if (holding) return; holding = true;
   document.body.classList.add('touched');
   if (inFinale()) return;
   const x = e?.clientX != null ? (e.clientX / innerWidth - .5) * viewWidth * .9 : spot();
@@ -71,8 +71,10 @@ const release = () => { holding = false; };
 $('view').addEventListener('pointerdown', press);
 $('gauge').addEventListener('pointerdown', () => press());
 for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, release);
-addEventListener('contextmenu', (e) => e.preventDefault());
-const isKey = (e) => (e.code === 'Space' || e.code === 'Enter') && e.target !== $('sound');
+addEventListener('contextmenu', (e) => { if (e.target !== $('wish')) e.preventDefault(); });
+// 한글 조합 중의 Enter는 글자 확정이므로 무시한다
+$('wish').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) $('wish').blur(); });
+const isKey = (e) => (e.code === 'Space' || e.code === 'Enter') && e.target !== $('sound') && e.target !== $('wish');
 addEventListener('keydown', (e) => { if (isKey(e)) { e.preventDefault(); if (!e.repeat) press(); } });
 addEventListener('keyup', (e) => { if (isKey(e)) release(); });
 $('sound').addEventListener('click', () => {
@@ -80,11 +82,29 @@ $('sound').addEventListener('click', () => {
 });
 
 /* ---------- 빠바바박 문구 ---------- */
-const letters = [...'2027년 주식대박!'].map((c, i) => {
-  if (c === ' ') { $('slam').append('\u2002'); return null; }
-  const el = document.createElement('i'); el.textContent = el.dataset.c = c; el.className = i > 5 ? 'hot' : '';
-  el.style.setProperty('--i', i); el.style.setProperty('--r', `${i % 2 ? 28 : -28}deg`); $('slam').append(el); return el;
-}).filter(Boolean);
+const chars = (t) => (Intl.Segmenter ? [...new Intl.Segmenter('ko').segment(t)].map((g) => g.segment) : [...t]);
+let letters = [], wishFrom = 0;
+
+// "2027년" + 소원. 소원은 이 화면에서만 쓰고 어디에도 저장하거나 보내지 않는다.
+function buildText() {
+  const typed = $('wish').value.trim().replace(/\s+/g, ' ') || '주식대박';
+  const wish = /[!?~.♥]$/.test(typed) ? typed : typed + '!', box = $('slam');
+  box.replaceChildren(); box.style.fontSize = ''; letters = [];
+  for (const [text, hot] of [['2027년', false], [wish, true]]) {
+    const line = document.createElement('b'); if (hot) wishFrom = letters.length;
+    for (const c of chars(text)) {
+      if (c === ' ') { line.append('\u2002'); continue; }
+      const el = document.createElement('i'), i = letters.length; el.textContent = el.dataset.c = c;
+      el.className = (hot ? 'hot' : '') + (/\p{Extended_Pictographic}/u.test(c) ? ' emoji' : '');
+      el.style.setProperty('--i', i); el.style.setProperty('--r', `${i % 2 ? 28 : -28}deg`); line.append(el); letters.push(el);
+    }
+    box.append(line);
+  }
+  box.classList.toggle('long', chars(wish).length > 6); // 길면 두 줄로
+  const widest = box.classList.contains('long') ? Math.max(...[...box.children].map((l) => l.offsetWidth)) : [...box.children].reduce((w, l) => w + l.offsetWidth, 0) * 1.05;
+  const fit = (innerWidth - 48) / widest; if (fit < 1) box.style.fontSize = `${fit}em`;
+  document.querySelector('h1').setAttribute('aria-label', `2027년 ${wish} 새해 복 많이 받으세요`);
+}
 const ray = new THREE.Vector3();
 
 function hit(el, power) {
@@ -104,11 +124,10 @@ function hit(el, power) {
 }
 
 function slamText() {
-  let at = .1;
+  buildText(); let at = .1;
   letters.forEach((el, i) => {
-    el.classList.remove('in');
-    const hot = i > 4, power = i >= 7 ? 1.5 : hot ? 1.15 : .7;
-    if (i === 5) at += .22; // "2027년" 다음에 한 박자 쉬고
+    const hot = i >= wishFrom, power = i >= letters.length - 3 ? 1.5 : hot ? 1.15 : .7;
+    if (i === wishFrom) at += .22; // "2027년" 다음에 한 박자 쉬고
     fw.after(at, () => el.classList.add('in')); fw.after(at + .17, () => hit(el, power));
     at += hot ? .17 : .085;
   });
@@ -118,7 +137,7 @@ function slamText() {
 function finale() {
   if (inFinale()) return;
   finaleAt = fw.now; charge = 1; nextShell = .15; document.body.classList.add('finale');
-  slamText(); sound.bell(); navigator.vibrate?.(200);
+  $('wish').blur(); slamText(); sound.bell(); navigator.vibrate?.(200);
   const P = PALETTE, many = small ? .6 : 1, wide = Math.min(viewWidth, 150), W = (f) => wide * f;
   for (let i = 0; i <= 12; i++) fw.after(i * .08, () => {
     const u = i / 12 - .5, c = [P.red, P.gold, P.cyan, P.pink][i % 4]; fw.comet(W(u), -Math.sign(u), c); fw.comet(W(-u), Math.sign(u), c);

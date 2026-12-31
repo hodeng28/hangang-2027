@@ -66,10 +66,10 @@ const loadOtherWishes = async () => {
     console.log('다른 소원:', otherWishes.length + '개');
   } catch (e) { console.log('소원 불러오기 실패:', e); }
 };
-// 30초마다 새 소원 확인 (너무 자주 요청하지 않도록)
-setInterval(loadOtherWishes, 30000);
-// 시작할 때도 한 번 불러오기
-setTimeout(loadOtherWishes, 2000);
+// 60초(1분)마다 새 소원 확인
+setInterval(loadOtherWishes, 60000);
+// 시작할 때 한 번 불러오기
+setTimeout(loadOtherWishes, 3000);
 const small = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -325,8 +325,6 @@ function frame() {
     charge = Math.max(1 - (t - finaleAt) / FINALE_SEC, 0);
     if (!charge) {
       finaleAt = -1; idleAt = t + 3; document.body.classList.remove('finale');
-      // 쇼 끝나면 다른 사람 소원 불러오기
-      loadOtherWishes();
       wishIndex = 0;
       nextOtherWishAt = t + 6.5;
     }

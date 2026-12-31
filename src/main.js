@@ -33,18 +33,27 @@ const saveWish = async (content) => {
   try { await supaClient.from('wishes').insert({ content }); } catch (e) { console.log('소원 저장 실패:', e); }
 };
 
-// 다른 사람 소원 불러오기 (최근 10분, 최신순)
-let otherWishes = [], wishIndex = 0;
+// 다른 사람 소원 불러오기 (최신 5개만, 계속 순환)
+let otherWishes = [], wishIndex = 0, lastWishId = 0;
 const loadOtherWishes = async () => {
-  initSupabase(); // 혹시 안 됐으면 다시 시도
+  initSupabase();
   if (!supaClient) return;
   try {
-    const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-    const { data } = await supaClient.from('wishes').select('content').gte('created_at', tenMinAgo).order('id', { ascending: false }).limit(30);
-    if (data?.length) otherWishes = data.map(w => w.content);
+    // 최신 5개만 가져오기
+    const { data } = await supaClient.from('wishes').select('id, content').order('id', { ascending: false }).limit(5);
+    if (data?.length) {
+      // 새 소원이 있으면 리스트 갱신
+      if (data[0].id !== lastWishId) {
+        lastWishId = data[0].id;
+        otherWishes = data.map(w => w.content);
+        wishIndex = 0; // 새 소원부터 다시 시작
+      }
+    }
     console.log('다른 소원:', otherWishes.length + '개');
   } catch (e) { console.log('소원 불러오기 실패:', e); }
 };
+// 10초마다 새 소원 확인
+setInterval(loadOtherWishes, 10000);
 const small = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 

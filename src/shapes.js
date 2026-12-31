@@ -32,6 +32,24 @@ export const heartShape = (count) => sample((g, w, h) => {
   g.stroke();
 }, count);
 
+export const starShape = (count) => sample((g, w, h) => {
+  g.lineWidth = 15; g.beginPath();
+  for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 58 : 138; g.lineTo(w / 2 + Math.cos(a) * r, h / 2 + 12 + Math.sin(a) * r); }
+  g.stroke();
+}, count);
+
+// 우상향 캔들 차트. 가로로 8등분한 칸마다 봉 하나라서 칸별로 색을 줄 수 있다
+export const chartShape = (count) => sample((g) => {
+  [[236, 44], [204, 56], [212, 34], [160, 62], [118, 66], [130, 36], [70, 74], [22, 86]].forEach(([y, h], i) => {
+    const x = 8 + i * 79; g.fillRect(x, y, 62, h); g.fillRect(x + 26, y - 16, 10, h + 32);
+  });
+}, count, 640, 330);
+
+export const arrowShape = (count) => sample((g) => {
+  g.lineWidth = 22; g.beginPath(); g.moveTo(20, 290); g.lineTo(200, 180); g.lineTo(300, 235); g.lineTo(585, 45); g.stroke();
+  g.beginPath(); g.moveTo(480, 32); g.lineTo(600, 32); g.lineTo(600, 150); g.stroke();
+}, count);
+
 // 2027년은 정미년, 붉은 양의 해
 export const sheepShape = (count) => sample((g) => {
   g.lineWidth = 11;

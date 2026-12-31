@@ -34,7 +34,7 @@ export class Fireworks {
           float a = pow(1. - u, 1.4) * tail * tail;
           float seed = fract(dot(aVel, vec3(12.9, 78.2, 37.7)));
           if (aMove.w > .5) a *= mix(1., step(.55, fract(seed * 7. + uTime * (9. + seed * 9.))) * 2.4, smoothstep(.25, .5, u));
-          vC = mix(aCol, vec3(1., .93, .8), exp(-age * 5.) * .75) * a * (2.1 + 2.2 * exp(-age * 7.));
+          vC = mix(aCol, vec3(1., .93, .8), exp(-age * 5.) * .75) * a * (2.1 + 2.2 * exp(-age * 7.)) * mix(.12, 1., smoothstep(0., .3, age));
           vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
           gl_PointSize = max(aLife.z * (.45 + .55 * tail) * uScale / -mv.z, 1.);
         }`,
@@ -63,7 +63,7 @@ export class Fireworks {
   }
 
   random(o = {}) {
-    this.launch({ type: pick(['peony', 'peony', 'double', 'ring', 'willow', 'crackle', 'palm']), ...o });
+    this.launch({ type: pick(['peony', 'double', 'ring', 'willow', 'crackle', 'palm', 'saturn', 'spiral', 'flower', 'split', 'rainbow']), ...o });
   }
 
   burst(s) {
@@ -88,6 +88,31 @@ export class Fireworks {
         this.emit(x, y, z, (px * Math.cos(tilt) - py * Math.sin(tilt)) * v, (px * Math.sin(tilt) + py * Math.cos(tilt)) * v, Math.sin(a) * v * .7, color, 2.3, 1.1, 1.6, 4, 0, 12, .019);
       }
     }
+    // 기울어진 원판 위에 그리는 불꽃. path(u)는 [각도, 세기, 색]을 돌려준다
+    const disc = (count, path, o = {}) => {
+      const { life = 2.6, trail = 10, sz = 1, tilt = rand(-.6, .6), lean = rand(.45, .85) } = o;
+      for (let i = 0; i < count; i++) {
+        const [a, f, c] = path(i / count, i), v = R * 1.6 * f, px = Math.cos(a), py = Math.sin(a) * lean;
+        this.emit(x, y, z, (px * Math.cos(tilt) - py * Math.sin(tilt)) * v, (px * Math.sin(tilt) + py * Math.cos(tilt)) * v, Math.sin(a) * v * (1 - lean), c, life * rand(.85, 1.1), sz, 1.6, 3.5, 0, trail, .019);
+      }
+    };
+    const second = pick(COLORS), TAU = Math.PI * 2;
+    if (s.type === 'saturn') { sphere(n(150), R * .55, color, { trail: 6 }); disc(n(130), (u) => [u * TAU, rand(1.05, 1.25), second], { lean: .28, trail: 7 }); }
+    if (s.type === 'spiral') disc(n(210), (u, i) => [u * TAU * .8 + (i % 3) * TAU / 3, .12 + u, u < .35 ? PALETTE.white : i % 3 ? color : second], { life: 3.1 });
+    if (s.type === 'flower') {
+      disc(n(230), (u) => { const a = u * TAU; return [a, (.35 + .75 * Math.abs(Math.cos(a * 2.5))) * rand(.88, 1), color]; }, { lean: .92, trail: 12 });
+      sphere(n(45), R * .22, PALETTE.gold, { trail: 3 });
+    }
+    if (s.type === 'rainbow') for (const [i, c] of [PALETTE.red, PALETTE.gold, PALETTE.green, PALETTE.cyan, PALETTE.violet].entries()) sphere(n(34 + i * 16), R * (.35 + i * .17), c, { trail: 6, even: .04 });
+    if (s.type === 'split') {
+      // 한 번 터진 별이 다시 터진다
+      for (let i = 0; i < 9; i++) {
+        const a = i / 9 * TAU, v = R * 1.5, vx = Math.cos(a) * v, vy = Math.sin(a) * v * .8, k = 1.6, t = .85, e = (1 - Math.exp(-k * t)) / k;
+        this.emit(x, y, z, vx, vy, 0, PALETTE.gold, 1, 1.4, k, 3, 0, 16, .02);
+        this.after(t, () => this.burst({ x: x + vx * e, y: y + vy * e, z, type: 'mini', size: R * .36, color: i % 2 ? color : second }));
+      }
+    }
+    if (s.type === 'mini') sphere(n(46), R, color, { trail: 7, life: 1.5, sz: .75 });
     if (s.type === 'shape') {
       for (const [px, py] of s.shape) {
         const k = 2.6, c = s.colors ? s.colors[Math.min(s.colors.length - 1, Math.floor((px + .5) * s.colors.length))] : color;
@@ -106,9 +131,21 @@ export class Fireworks {
     }
   }
 
+  // 하늘에서 강까지 쏟아지는 불꽃 커튼 (나이아가라)
+  curtain(width, top, sec, colors) {
+    for (let t = 0; t < sec; t += .06) this.after(t, () => {
+      for (let i = 0; i < 30 * this.density; i++) {
+        const u = rand(-.5, .5);
+        this.emit(u * width, top - u * u * 34 + rand(-.5, .5), -62, rand(-1, 1), rand(-7, -1), rand(-1, 1), pick(colors), rand(2, 3.4), rand(.6, 1), .7, 13, Math.random() > .6 ? 1 : 0, 7, .03);
+      }
+    });
+  }
+
   update() {
     const t = this.now;
-    this.timers = this.timers.filter((e) => (e.at <= t ? (e.fn(), false) : true));
+    // 실행 중에 새 예약이 추가될 수 있으므로 먼저 나눈 뒤에 실행한다
+    const due = this.timers.filter((e) => e.at <= t);
+    this.timers = this.timers.filter((e) => e.at > t); due.forEach((e) => e.fn());
     this.shells = this.shells.filter((s) => {
       const u = Math.min((t - s.t0) / s.rise, 1), e = 1 - (1 - u) ** 2;
       const x = s.x0 + (s.x - s.x0) * e + Math.sin(u * 14 + s.t0) * .35, y = s.y0 + (s.y - s.y0) * e;

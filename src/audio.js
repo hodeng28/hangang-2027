@@ -63,6 +63,18 @@ export class Sound {
     if (!this.ready) return; const t = this.ctx.currentTime;
     this.tone(t, .22, 190, 45, .5 * power); this.hiss(t, .09, 2600, 'bandpass', .55 * power); this.tone(t, .1, 900, 300, .07 * power, 'square');
   }
-  // 제야의 종
-  bell() { if (this.ready) for (const [r, g, d] of [[1, .3, 7], [2.02, .16, 5], [2.74, .12, 4], [4.1, .06, 2.4]]) this.tone(this.ctx.currentTime, d, 116 * r, 115 * r, g); }
+  // 제야의 종 - 보신각 종 느낌
+  bell() {
+    if (!this.ready) return;
+    const t = this.ctx.currentTime;
+    // 깊은 종소리 기본음
+    for (const [r, g, d] of [[1, .4, 8], [2.02, .2, 6], [2.74, .15, 5], [4.1, .08, 3]]) {
+      this.tone(t, d, 110 * r, 108 * r, g);
+    }
+    // 타격 순간 쿵
+    this.tone(t, .3, 65, 40, .5);
+    this.hiss(t, .15, 800, 'lowpass', .3, 0);
+    // 울림 여운
+    this.hiss(t + .1, 2, 200, 'lowpass', .15, 0);
+  }
 }

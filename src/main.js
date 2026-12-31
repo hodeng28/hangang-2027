@@ -268,7 +268,11 @@ function tickClock() {
     $('clock-label').textContent = '2027년까지';
   } else {
     el.textContent = '2027'; $('clock-label').textContent = '새해가 밝았습니다';
-    if (lastLeft > 0) midnight = true; // 보고 있는 동안 자정이 되면 자동으로 터진다
+    if (lastLeft > 0) {
+      midnight = true; // 보고 있는 동안 자정이 되면 자동으로 터진다
+      // 자정 종소리 12번!
+      for (let i = 0; i < 12; i++) setTimeout(() => sound.bell(), i * 800);
+    }
   }
   $('count').textContent = left > 0 && left <= 10 ? left : '';
   lastLeft = left;

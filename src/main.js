@@ -12,7 +12,7 @@ import { censor } from './filter.js';
 
 const $ = (id) => document.getElementById(id);
 const NEW_YEAR = Date.parse('2027-01-01T00:00:00+09:00');
-const FILL_SEC = 2.2, FINALE_SEC = 24;
+const FILL_SEC = 2.2, FINALE_SEC = 10;
 
 /* ---------- Supabase: 소원 저장 및 다른 사람 소원 표시 ---------- */
 let supaClient = null;
@@ -183,24 +183,25 @@ function writeWish(start, wishText, isOther = false) {
   });
 }
 
-/* ---------- 피날레: 다섯 가지 쇼 ---------- */
+/* ---------- 피날레: 10초 압축 화려한 쇼 ---------- */
 const P = PALETTE, any = (a) => a[Math.floor(Math.random() * a.length)];
 const wide = () => Math.min(viewWidth, 150), W = (f) => wide() * f;
-// 소원 글자가 떠 있는 동안 하늘을 비워두려고 5초 이후 순서를 뒤로 민다
-const at = (t, fn) => fw.after(t > 5 ? t + 1.5 : t, fn), shell = (t, o) => at(t, () => fw.launch(typeof o === 'function' ? o() : o));
-const dots = (n) => Math.round(n * (small ? .6 : 1));
+// 10초에 맞게 압축 (0.45배속)
+const T = (t) => t * 0.45;
+const at = (t, fn) => fw.after(T(t), fn), shell = (t, o) => at(t, () => fw.launch(typeof o === 'function' ? o() : o));
+const dots = (n) => Math.round(n * (small ? .7 : 1.2)); // 더 많은 점
 
 // 모양 불꽃. span은 화면 폭에 대한 비율, max는 넓은 화면에서의 한계
-const figure = (t, shape, span, max, o) => shell(t, () => ({ x: 0, y: 64, z: -60, type: 'shape', shape, size: Math.min(viewWidth * span, max), life: 4.6, dot: .95, ...o }));
-const year = (colors) => figure(1, textShape('2027', dots(1300)), .62, 66, { colors, y: 88, rise: 1, life: 7.2, dot: viewWidth < 100 ? .7 : .85 });
+const figure = (t, shape, span, max, o) => shell(t, () => ({ x: 0, y: 64, z: -60, type: 'shape', shape, size: Math.min(viewWidth * span, max), life: 3.5, dot: .95, ...o }));
+const year = (colors) => figure(1, textShape('2027', dots(1300)), .62, 66, { colors, y: 88, rise: 1, life: 5, dot: viewWidth < 100 ? .7 : .85 });
 const barrage = (from, count, types, colors) => {
-  const n = Math.round(count * 1.6 * room);
-  for (let i = 0; i < n; i++) shell(from + 2.2 + i * 4.4 / n, () => ({ x: (Math.random() - .5) * Math.min(viewWidth * .92, 230), y: 42 + Math.random() * 42, size: (20 + Math.random() * 16) * room, rise: .9, type: any(types), color: any(colors) }));
+  const n = Math.round(count * 2 * room); // 더 많이
+  for (let i = 0; i < n; i++) shell(from + i * 2 / n, () => ({ x: (Math.random() - .5) * Math.min(viewWidth * .92, 230), y: 42 + Math.random() * 42, size: (22 + Math.random() * 18) * room, rise: .9, type: any(types), color: any(colors) }));
 };
-const ending = (type, colors, size = 40) => {
-  for (const [wave, lift] of [[0, 0], [1.2, -14]]) for (let i = 0; i < 5; i++) shell(18 + wave + i * .1, () => ({ x: W((i - 2) * .22), y: 76 + lift - Math.abs(i - 2) * 4, type, size: size * room * (wave ? .8 : 1), color: any(colors) }));
+const ending = (type, colors, size = 44) => {
+  for (const [wave, lift] of [[0, 0], [.5, -14]]) for (let i = 0; i < 7; i++) shell(16 + wave + i * .08, () => ({ x: W((i - 3) * .18), y: 76 + lift - Math.abs(i - 3) * 3, type, size: size * room * (wave ? .85 : 1), color: any(colors) }));
 };
-const sides = (types, colors) => { for (let i = 0; i < 20; i++) shell(3.6 + i * .5, () => ({ x: (i % 2 ? 1 : -1) * viewWidth * (viewWidth > 150 ? .3 + Math.random() * .1 : .42), y: 34 + Math.random() * 22, z: -80, size: 11 + Math.random() * 5, type: any(types), color: any(colors) })); };
+const sides = (types, colors) => { for (let i = 0; i < 24; i++) shell(2.5 + i * .25, () => ({ x: (i % 2 ? 1 : -1) * viewWidth * (viewWidth > 150 ? .3 + Math.random() * .1 : .42), y: 34 + Math.random() * 22, z: -80, size: 13 + Math.random() * 7, type: any(types), color: any(colors) })); };
 
 // 다리에서 뿜는 여는 불기둥도 쇼마다 순서가 다르다
 const opening = (order, colors) => {

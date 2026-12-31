@@ -17,28 +17,33 @@ const FILL_SEC = 2.2, FINALE_SEC = 24;
 /* ---------- Supabase: 소원 저장 및 다른 사람 소원 표시 ---------- */
 let supaClient = null;
 const initSupabase = () => {
-  if (!CHAT.url || !CHAT.key || supaClient) return;
-  if (!window.supabase) return;
+  if (!CHAT.url || !CHAT.key || supaClient) return false;
+  if (!window.supabase) return false;
   supaClient = window.supabase.createClient(CHAT.url, CHAT.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  return true;
 };
-// 채팅에서 이미 로드하므로 약간 기다렸다가 초기화
-setTimeout(() => initSupabase(), 2000);
+// 채팅에서 라이브러리 로드하므로 반복 시도
+const tryInit = () => { if (!initSupabase()) setTimeout(tryInit, 500); };
+setTimeout(tryInit, 1000);
 
 // 소원 저장 (10분 보관)
 const saveWish = async (content) => {
+  initSupabase(); // 혹시 안 됐으면 다시 시도
   if (!supaClient || !content) return;
-  try { await supaClient.from('wishes').insert({ content }); } catch {}
+  try { await supaClient.from('wishes').insert({ content }); } catch (e) { console.log('소원 저장 실패:', e); }
 };
 
 // 다른 사람 소원 불러오기 (최근 10분, 최신순)
 let otherWishes = [], wishIndex = 0;
 const loadOtherWishes = async () => {
+  initSupabase(); // 혹시 안 됐으면 다시 시도
   if (!supaClient) return;
   try {
     const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
     const { data } = await supaClient.from('wishes').select('content').gte('created_at', tenMinAgo).order('id', { ascending: false }).limit(30);
     if (data?.length) otherWishes = data.map(w => w.content);
-  } catch {}
+    console.log('다른 소원:', otherWishes.length + '개');
+  } catch (e) { console.log('소원 불러오기 실패:', e); }
 };
 const small = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

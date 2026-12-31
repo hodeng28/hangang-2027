@@ -34,7 +34,7 @@ const saveWish = async (content) => {
 };
 
 // 다른 사람 소원 불러오기 (최신 5개, 뉴스티커처럼 순환)
-let otherWishes = [], tickerIndex = 0, lastWishId = 0;
+let otherWishes = [], tickerIndex = 0, lastWishId = 0, wishIndex = 0;
 const wishTicker = document.getElementById('wish-ticker');
 const tickerText = document.getElementById('ticker-text');
 
@@ -66,8 +66,8 @@ const loadOtherWishes = async () => {
     console.log('다른 소원:', otherWishes.length + '개');
   } catch (e) { console.log('소원 불러오기 실패:', e); }
 };
-// 5초마다 새 소원 확인
-setInterval(loadOtherWishes, 5000);
+// 30초마다 새 소원 확인 (너무 자주 요청하지 않도록)
+setInterval(loadOtherWishes, 30000);
 // 시작할 때도 한 번 불러오기
 setTimeout(loadOtherWishes, 2000);
 const small = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
@@ -115,7 +115,7 @@ addEventListener('resize', resize); resize();
 
 /* ---------- 충전: 다리 조명이 차오르는 것으로 보여준다 ---------- */
 // 한 번 누르면 저절로 차오르고, 차는 동안 더 누르면 빨라진다
-let charge = 0, charging = false, finaleAt = -1, nextShell = .1, idleAt = 1.2, nextOtherWishAt = -1;
+let charge = 0, charging = false, finaleAt = -1, nextShell = .1, idleAt = 1.2, nextOtherWishAt = 8;
 const inFinale = () => finaleAt >= 0;
 const spot = () => (Math.random() - .5) * Math.min(viewWidth * .8, 135);
 
@@ -335,7 +335,14 @@ function frame() {
     if (charge >= nextShell) { nextShell += .2; fw.random({ x: spot(), size: 14 + charge * 12 }); }
     if (charge >= 1) finale();
   } else {
-    if (t > idleAt) { idleAt = t + 2.4 + Math.random() * 2; fw.random({ x: spot() }); }
+    // 배경 불꽃: 1~2초마다 2~3발씩 계속 터지게
+    if (t > idleAt) {
+      idleAt = t + 1 + Math.random() * 1;
+      const count = 2 + Math.floor(Math.random() * 2); // 2~3발
+      for (let i = 0; i < count; i++) {
+        fw.after(i * .3, () => fw.random({ x: spot(), size: 12 + Math.random() * 14, rise: .7 + Math.random() * .3 }));
+      }
+    }
     // 다른 사람 소원 6.5초마다 불꽃으로 표시 (최신순)
     if (nextOtherWishAt > 0 && t > nextOtherWishAt && otherWishes.length > 0) {
       const wish = otherWishes[wishIndex % otherWishes.length];

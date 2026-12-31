@@ -38,6 +38,11 @@ export class Sound {
     if (!this.ctx) return; const t = this.ctx.currentTime;
     this.hum.frequency.setTargetAtTime(110 + v * v * 520, t, .05); this.humGain.gain.setTargetAtTime(active ? .03 + v * .05 : 0, t, .06);
   }
+  // 글자가 꽂히는 타격음
+  slam(power) {
+    if (!this.ready) return; const t = this.ctx.currentTime;
+    this.tone(t, .22, 190, 45, .5 * power); this.hiss(t, .09, 2600, 'bandpass', .55 * power); this.tone(t, .1, 900, 300, .07 * power, 'square');
+  }
   // 제야의 종
   bell() { if (this.ready) for (const [r, g, d] of [[1, .3, 7], [2.02, .16, 5], [2.74, .12, 4], [4.1, .06, 2.4]]) this.tone(this.ctx.currentTime, d, 116 * r, 115 * r, g); }
 }

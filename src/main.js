@@ -79,11 +79,46 @@ $('sound').addEventListener('click', () => {
   const on = sound.toggle(); $('sound').setAttribute('aria-pressed', String(on)); $('sound').textContent = on ? '소리 끄기' : '소리 켜기';
 });
 
+/* ---------- 빠바바박 문구 ---------- */
+const letters = [...'2027년 주식대박!'].map((c, i) => {
+  if (c === ' ') { $('slam').append('\u2002'); return null; }
+  const el = document.createElement('i'); el.textContent = el.dataset.c = c; el.className = i > 5 ? 'hot' : '';
+  el.style.setProperty('--i', i); el.style.setProperty('--r', `${i % 2 ? 28 : -28}deg`); $('slam').append(el); return el;
+}).filter(Boolean);
+const ray = new THREE.Vector3();
+
+function hit(el, power) {
+  sound.slam(power); navigator.vibrate?.(25);
+  if (calm) return;
+  shake = Math.min(shake + power * .7, 1.3);
+  const d = 9 * power, r = () => (Math.random() - .5) * d * 2;
+  document.querySelector('h1').animate([{ translate: `${r()}px ${d}px` }, { translate: `${r()}px ${-d / 2}px` }, { translate: '0 0' }], 130);
+  // 글자의 화면 위치를 3D 공간으로 옮겨 그 자리에서 불똥을 튀긴다
+  const b = el.getBoundingClientRect();
+  ray.set((b.left + b.width / 2) / innerWidth * 2 - 1, 1 - (b.top + b.height / 2) / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize();
+  const p = ray.multiplyScalar(48).add(camera.position), hot = el.className.includes('hot');
+  for (let i = 0; i < 46 * power; i++) {
+    const a = Math.random() * Math.PI * 2, v = (14 + Math.random() * 30) * power * room;
+    fw.emit(p.x, p.y, p.z, Math.cos(a) * v, Math.sin(a) * v + 5, Math.random() * 6, hot && i % 3 ? PALETTE.red : PALETTE.gold, .45 + Math.random() * .6, .34, 2.4, 16, 0, 9, .014);
+  }
+}
+
+function slamText() {
+  let at = .1;
+  letters.forEach((el, i) => {
+    el.classList.remove('in');
+    const hot = i > 4, power = i >= 7 ? 1.5 : hot ? 1.15 : .7;
+    if (i === 5) at += .22; // "2027년" 다음에 한 박자 쉬고
+    fw.after(at, () => el.classList.add('in')); fw.after(at + .17, () => hit(el, power));
+    at += hot ? .17 : .085;
+  });
+}
+
 /* ---------- 피날레 ---------- */
 function finale() {
   if (inFinale()) return;
   finaleAt = fw.now; charge = 1; nextShell = .15; document.body.classList.add('finale');
-  sound.bell(); navigator.vibrate?.(200);
+  slamText(); sound.bell(); navigator.vibrate?.(200);
   const P = PALETTE, many = small ? .6 : 1, wide = Math.min(viewWidth, 150), W = (f) => wide * f;
   for (let i = 0; i <= 12; i++) fw.after(i * .08, () => {
     const u = i / 12 - .5, c = [P.red, P.gold, P.cyan, P.pink][i % 4]; fw.comet(W(u), -Math.sign(u), c); fw.comet(W(-u), Math.sign(u), c);
